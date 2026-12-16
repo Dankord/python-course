@@ -1,7 +1,7 @@
 # John Kervin M. Ganzon
+# Installment 7
 
 expenses = []
-subtotal = 0
 
 def print_banner():
     print("=" * 40)
@@ -13,17 +13,61 @@ def print_banner():
 def print_menu():
     print("MAIN MENU")
     print("\t[1] Add an expense")
-    print("\t[2] View all expenses\t\t(coming soon)")
+    print("\t[2] View all expenses")
     print("\t[3] Show total spent")
     print("\t[4] Exit")
 
+def load_expenses():
+    expenses = []
+
+    try:
+        with open("expenses.csv", "r") as file:
+            for line in file:
+                line = line.strip()
+
+                if not line:
+                    continue
+
+                try:
+                    item, amount, category = line.split(",", 2)
+                    item = item.strip()
+                    amount = float(amount.strip())
+                    category = item.strip()
+
+                    expenses.append((item, amount, category))
+
+                except ValueError:
+                    continue
+
+    except FileNotFoundError:
+        pass
+
+    return expenses
+
+def save_expenses(expenses):
+    with open("expenses.csv", "w") as file:
+        for item, amount, category in expenses:
+            file.write(f"{item}, {amount}, {category}\n")
+
+def ask_number(prompt):
+    while True:
+        try:
+            number = float(input(prompt).strip().replace(",", ""))
+            return number
+        except ValueError:
+            print("\tPlease enter a valid number. e.g. 4.50")
+
 def add_expense(expenses, subtotal):
-    amount = float(input("Amount? "))
+    item = input("Item? ").strip().title().replace(",", "")
+    amount = ask_number("Amount? $")
+    category = input("Category? ").strip().lower().replace(",", "")
 
     size_message(amount)
 
-    expenses.append(amount)
+    expenses.append((item, amount, category))
     subtotal += amount
+
+    save_expenses(expenses)
 
     return subtotal
 
@@ -38,7 +82,11 @@ def size_message(amount):
         print("\tSmall expense.")
 
 def show_expense(expenses):
-    print("\tComing Soon: the tracker can't remember each item yet.\n")
+    if not expenses:
+        print("\tNo expenses recorded yet.")
+    else:
+        for i, (item, amount, category) in enumerate(expenses, start=1):
+            print(f"\t{i}. {item} ({category}):\t ${amount:.2f}")
 
 def calculate_tax(subtotal, tax_percent):
     return subtotal * (tax_percent / 100)
@@ -53,9 +101,9 @@ def show_total(expenses,subtotal, tax_percent, budget):
     print("-" * 40)
     print("SUMMARY")
     print(f"Expenses:\t\t{len(expenses)}")
-    print(f"Subtotal:\t\t${subtotal}")
-    print(f"Tax ({tax_percent}%):\t\t${tax}")
-    print(f"Grand total:\t\t${total}")
+    print(f"Subtotal:\t\t${subtotal:.2f}")
+    print(f"Tax ({tax_percent}%):\t\t${tax:.2f}")
+    print(f"Grand total:\t\t${total:.2f}")
 
         # Installment 4
     if total > budget:
@@ -68,29 +116,30 @@ def show_total(expenses,subtotal, tax_percent, budget):
 def print_footer(name):
     print(f"Goodbye, {name}!")
     print("-" * 40)
-    print("Made by: John Kervin M. Ganzon | Installment 6")
+    print("Made by: John Kervin M. Ganzon | Installment 7")
 
 def main():
-    global subtotal
+    expenses = load_expenses()
+    subtotal = sum(amount for item, amount, category in expenses)
 
     print_banner()
-    name = input("\nWhat's your name? ")
-    tax_percent = float(input("Tax rate %? "))
-    budget = float(input("Your budget? "))
+    name = input("\nWhat's your name? ").strip().title()
+    tax_percent = ask_number("Tax rate %? ")
+    budget = ask_number("Your budget? $")
     print(f"Welcome, {name}!")
 
     while True:
         print_menu()
 
-        choice = int(input("Choose 1-4: "))
+        choice = input("Choose 1-4: ").strip()
 
-        if choice == 1:
+        if choice == "1":
             subtotal = add_expense(expenses, subtotal)
-        elif choice == 2:
+        elif choice == "2":
             show_expense(expenses)
-        elif choice == 3:
+        elif choice == "3":
             show_total(expenses, subtotal, tax_percent, budget)
-        elif choice == 4:
+        elif choice == "4":
             print_footer(name)
             break
         else:
